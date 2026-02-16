@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StickerStudio AI ✨</title>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.0/fabric.min.js"></script>
+
+<style>
+*{box-sizing:border-box;font-family:Segoe UI,sans-serif}
+body{
+  margin:0;
+  background:linear-gradient(135deg,#fdfbfb,#ebedee);
+  display:flex;
+  height:100vh;
+  overflow:hidden;
+}
+.sidebar{
+  width:340px;
+  background:#fff;
+  padding:20px;
+  overflow:auto;
+  box-shadow:0 0 40px rgba(0,0,0,0.08);
+}
+.sidebar h2{margin-top:0}
+input,select{
+  width:100%;
+  padding:8px;
+  margin-top:8px;
+  border-radius:8px;
+  border:1px solid #ddd;
+}
+button{
+  width:100%;
+  padding:10px;
+  margin-top:10px;
+  border:none;
+  border-radius:10px;
+  font-weight:bold;
+  cursor:pointer;
+  background:linear-gradient(135deg,#ff758c,#ff7eb3);
+  color:white;
+  transition:.3s;
+}
+button:hover{transform:scale(1.03)}
+canvas{
+  border-radius:25px;
+  box-shadow:0 20px 60px rgba(0,0,0,0.2);
+}
+.canvas-area{
+  flex:1;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+}
+.layer-item{
+  background:#f2f2f2;
+  padding:6px;
+  border-radius:6px;
+  margin-top:5px;
+  font-size:12px;
+  cursor:pointer;
+}
+hr{margin:20px 0}
+.pro-badge{
+  color:#ff758c;
+  font-weight:bold;
+}
+@media(max-width:1000px){
+  body{flex-direction:column}
+  .sidebar{width:100%;height:50vh}
+  .canvas-area{height:50vh}
+}
+</style>
+</head>
+
+<body>
+
+<div class="sidebar">
+
+<h2>✨ StickerStudio AI</h2>
+
+<div id="authSection">
+<input type="text" id="username" placeholder="Enter username">
+<button onclick="login()">Login</button>
+</div>
+
+<hr>
+
+<h3>🤖 AI Captions</h3>
+<input type="text" id="themeInput" placeholder="Theme (cats, coffee...)">
+<button onclick="generateCaptions()">Generate</button>
+<div id="captions"></div>
+
+<hr>
+
+<h3>🖼 Text → Image Sticker</h3>
+<input type="text" id="imagePrompt" placeholder="Type anything...">
+<button onclick="generateImageSticker()">Create Sticker Image</button>
+
+<hr>
+
+<h3>🧠 Meme Templates</h3>
+<select onchange="loadTemplate(this.value)">
+<option value="">Select</option>
+<option value="drake">Drake</option>
+<option value="cat">Cat Meme</option>
+<option value="boyfriend">Distracted Boyfriend</option>
+</select>
+
+<hr>
+
+<h3>🎨 Add Text Layer</h3>
+<input type="text" id="textInput" placeholder="Funny text">
+<input type="color" id="textColor" value="#ffffff">
+<button onclick="addText()">Add Text</button>
+<button onclick="deleteSelected()">Delete Selected</button>
+
+<hr>
+
+<h3>🌈 Background Gradient</h3>
+<input type="color" id="grad1" value="#ff758c">
+<input type="color" id="grad2" value="#ff7eb3">
+<button onclick="updateBackground()">Update Background</button>
+
+<hr>
+
+<h3>🖨 Export</h3>
+<button onclick="exportPNG()">Download Print-Ready PNG</button>
+
+<hr>
+
+<h3>💰 Plan</h3>
+<div id="planStatus">Free Plan</div>
+<button onclick="upgrade()">Upgrade to Pro</button>
+
+<hr>
+
+<h3>🎨 Layers</h3>
+<div id="layers"></div>
+
+</div>
+
+<div class="canvas-area">
+<canvas id="canvas" width="600" height="600"></canvas>
+</div>
+
+<script>
+const canvas = new fabric.Canvas('canvas');
+canvas.setBackgroundColor('#ff758c', canvas.renderAll.bind(canvas));
+
+/* ---------- AUTH ---------- */
+function login(){
+  const name=document.getElementById("username").value;
+  if(name){
+    localStorage.setItem("user",name);
+    document.getElementById("authSection").innerHTML="Welcome "+name+" 👋";
+  }
+}
+if(localStorage.getItem("user")){
+  document.getElementById("authSection").innerHTML="Welcome "+localStorage.getItem("user")+" 👋";
+}
+
+/* ---------- AI CAPTIONS ---------- */
+function generateCaptions(){
+  const theme=document.getElementById("themeInput").value;
+  const captions=[
+    `Mentally dating ${theme}`,
+    `${theme} but make it chaotic`,
+    `${theme} is my personality`,
+    `Powered by ${theme}`,
+    `I need ${theme} immediately`
+  ];
+  const container=document.getElementById("captions");
+  container.innerHTML="";
+  captions.forEach(c=>{
+    const div=document.createElement("div");
+    div.innerText=c;
+    div.style.cursor="pointer";
+    div.onclick=()=>addTextFromAI(c);
+    container.appendChild(div);
+  });
+}
+function addTextFromAI(text){
+  const obj=new fabric.IText(text,{
+    left:150,top:150,
+    fill:"#fff",
+    fontSize:40,
+    stroke:"#000",
+    strokeWidth:6,
+    paintFirst:'stroke'
+  });
+  canvas.add(obj);
+  updateLayers();
+}
+
+/* ---------- TEXT LAYER ---------- */
+function addText(){
+  const text=document.getElementById("textInput").value;
+  const color=document.getElementById("textColor").value;
+  const obj=new fabric.IText(text,{
+    left:150,top:150,
+    fill:color,
+    fontSize:40,
+    stroke:"#fff",
+    strokeWidth:8,
+    paintFirst:'stroke'
+  });
+  canvas.add(obj);
+  updateLayers();
+}
+
+/* ---------- DELETE ---------- */
+function deleteSelected(){
+  const active=canvas.getActiveObject();
+  if(active){canvas.remove(active);updateLayers();}
+}
+
+/* ---------- LAYERS ---------- */
+function updateLayers(){
+  const container=document.getElementById("layers");
+  container.innerHTML="";
+  canvas.getObjects().forEach((obj,i)=>{
+    const div=document.createElement("div");
+    div.className="layer-item";
+    div.innerText="Layer "+(i+1);
+    div.onclick=()=>canvas.setActiveObject(obj);
+    container.appendChild(div);
+  });
+}
+canvas.on('object:added',updateLayers);
+canvas.on('object:removed',updateLayers);
+
+/* ---------- BACKGROUND ---------- */
+function updateBackground(){
+  const c1=document.getElementById("grad1").value;
+  const c2=document.getElementById("grad2").value;
+  canvas.setBackgroundColor({
+    type:'linear',
+    gradientUnits:'pixels',
+    coords:{x1:0,y1:0,x2:600,y2:600},
+    colorStops:[
+      {offset:0,color:c1},
+      {offset:1,color:c2}
+    ]
+  },canvas.renderAll.bind(canvas));
+}
+
+/* ---------- EXPORT ---------- */
+function exportPNG(){
+  const dataURL=canvas.toDataURL({format:'png',multiplier:3});
+  const link=document.createElement('a');
+  link.download="sticker.png";
+  link.href=dataURL;
+  link.click();
+}
+
+/* ---------- IMAGE STICKER ---------- */
+function generateImageSticker(){
+  const prompt=document.getElementById("imagePrompt").value;
+  if(!prompt)return;
+
+  const temp=document.createElement("canvas");
+  temp.width=512;
+  temp.height=512;
+  const ctx=temp.getContext("2d");
+
+  const gradient=ctx.createLinearGradient(0,0,512,512);
+  gradient.addColorStop(0,"#ff758c");
+  gradient.addColorStop(1,"#ff7eb3");
+  ctx.fillStyle=gradient;
+
+  ctx.beginPath();
+  ctx.roundRect(0,0,512,512,100);
+  ctx.fill();
+  ctx.lineWidth=20;
+  ctx.strokeStyle="#fff";
+  ctx.stroke();
+
+  ctx.fillStyle="#fff";
+  ctx.font="bold 50px Arial";
+  ctx.textAlign="center";
+  ctx.textBaseline="middle";
+  ctx.fillText(prompt.toUpperCase(),256,256,400);
+
+  fabric.Image.fromURL(temp.toDataURL(),function(img){
+    img.scaleToWidth(300);
+    img.left=150;
+    img.top=150;
+    canvas.add(img);
+    updateLayers();
+  });
+}
+
+/* ---------- MEME TEMPLATES ---------- */
+function loadTemplate(type){
+  const templates={
+    drake:"https://i.imgflip.com/30b1gx.jpg",
+    cat:"https://i.imgflip.com/345v97.jpg",
+    boyfriend:"https://i.imgflip.com/1ur9b0.jpg"
+  };
+  if(templates[type]){
+    fabric.Image.fromURL(templates[type],function(img){
+      canvas.setBackgroundImage(img,canvas.renderAll.bind(canvas),{
+        scaleX:canvas.width/img.width,
+        scaleY:canvas.height/img.height
+      });
+    });
+  }
+}
+
+/* ---------- SUBSCRIPTION ---------- */
+function upgrade(){
+  localStorage.setItem("plan","pro");
+  document.getElementById("planStatus").innerHTML="Pro Plan <span class='pro-badge'>🚀</span>";
+}
+if(localStorage.getItem("plan")==="pro"){
+  document.getElementById("planStatus").innerHTML="Pro Plan <span class='pro-badge'>🚀</span>";
+}
+</script>
+
+</body>
+</html>
